@@ -1,0 +1,460 @@
+### CAP Bookshop API Tests
+### Use VS Code REST Client extension to run these tests
+### Install: https://marketplace.visualstudio.com/items?itemName=humao.rest-client
+
+@baseUrl = http://localhost:4004/catalog
+@contentType = application/json
+
+################################################################################
+# Service Discovery
+################################################################################
+
+### Get Service Document (Index)
+GET {{baseUrl}}/../
+
+### Get Service Metadata
+GET {{baseUrl}}/$metadata
+
+### Get CatalogService Root
+GET {{baseUrl}}
+
+################################################################################
+# Books - CRUD Operations
+################################################################################
+
+### Get All Books
+GET {{baseUrl}}/Books
+Accept: {{contentType}}
+
+### Get Single Book (ID: 201)
+GET {{baseUrl}}/Books(201)
+Accept: {{contentType}}
+
+### Get Book with Author Details (Expand)
+GET {{baseUrl}}/Books(201)?$expand=author
+Accept: {{contentType}}
+
+### Get Book with Author and Genre
+GET {{baseUrl}}/Books(201)?$expand=author,genre
+Accept: {{contentType}}
+
+### Create New Book
+POST {{baseUrl}}/Books
+Content-Type: {{contentType}}
+
+{
+  "ID": 999,
+  "title": "The Great Gatsby",
+  "descr": "A classic American novel",
+  "author_ID": 150,
+  "stock": 25,
+  "price": 14.99,
+  "currency_code": "USD"
+}
+
+### Update Book Stock (Partial Update)
+PATCH {{baseUrl}}/Books(999)
+Content-Type: {{contentType}}
+
+{
+  "stock": 30,
+  "price": 16.99
+}
+
+### Delete Book
+DELETE {{baseUrl}}/Books(999)
+
+################################################################################
+# Books - Query Options
+################################################################################
+
+### Filter: Books with stock > 10
+GET {{baseUrl}}/Books?$filter=stock gt 10
+Accept: {{contentType}}
+
+### Filter: Books priced between 10 and 15
+GET {{baseUrl}}/Books?$filter=price ge 10 and price le 15
+Accept: {{contentType}}
+
+### Filter: Books in GBP currency
+GET {{baseUrl}}/Books?$filter=currency_code eq 'GBP'
+Accept: {{contentType}}
+
+### Filter: Books with stock available
+GET {{baseUrl}}/Books?$filter=stock gt 0
+Accept: {{contentType}}
+
+### Order By: Sort by price ascending
+GET {{baseUrl}}/Books?$orderby=price
+Accept: {{contentType}}
+
+### Order By: Sort by price descending
+GET {{baseUrl}}/Books?$orderby=price desc
+Accept: {{contentType}}
+
+### Order By: Multiple fields (currency, then price)
+GET {{baseUrl}}/Books?$orderby=currency_code,price desc
+Accept: {{contentType}}
+
+### Select: Only specific fields
+GET {{baseUrl}}/Books?$select=ID,title,price,stock
+Accept: {{contentType}}
+
+### Top: Get first 3 books
+GET {{baseUrl}}/Books?$top=3
+Accept: {{contentType}}
+
+### Skip & Top: Pagination (skip 2, get next 3)
+GET {{baseUrl}}/Books?$skip=2&$top=3
+Accept: {{contentType}}
+
+### Count: Get total count with results
+GET {{baseUrl}}/Books?$count=true
+Accept: {{contentType}}
+
+### Count Only: Get just the count
+GET {{baseUrl}}/Books/$count
+
+### Combined Query: Complex example
+GET {{baseUrl}}/Books?$filter=stock gt 0&$orderby=price desc&$select=title,price,stock&$expand=author&$top=5&$count=true
+Accept: {{contentType}}
+
+################################################################################
+# Authors - CRUD Operations
+################################################################################
+
+### Get All Authors
+GET {{baseUrl}}/Authors
+Accept: {{contentType}}
+
+### Get Single Author (ID: 101)
+GET {{baseUrl}}/Authors(101)
+Accept: {{contentType}}
+
+### Get Author with All Books (Expand)
+GET {{baseUrl}}/Authors(101)?$expand=books
+Accept: {{contentType}}
+
+### Get Author with Books (nested expand with genre)
+GET {{baseUrl}}/Authors(101)?$expand=books($expand=genre)
+Accept: {{contentType}}
+
+### Create New Author
+POST {{baseUrl}}/Authors
+Content-Type: {{contentType}}
+
+{
+  "ID": 500,
+  "name": "Jane Austen",
+  "dateOfBirth": "1775-12-16",
+  "placeOfBirth": "Steventon, Hampshire",
+  "dateOfDeath": "1817-07-18",
+  "placeOfDeath": "Winchester, Hampshire"
+}
+
+### Update Author
+PATCH {{baseUrl}}/Authors(500)
+Content-Type: {{contentType}}
+
+{
+  "placeOfBirth": "Steventon Rectory, Hampshire"
+}
+
+### Delete Author
+DELETE {{baseUrl}}/Authors(500)
+
+################################################################################
+# Genres - CRUD Operations
+################################################################################
+
+### Get All Genres
+GET {{baseUrl}}/Genres
+Accept: {{contentType}}
+
+### Get Single Genre (ID: 1)
+GET {{baseUrl}}/Genres(1)
+Accept: {{contentType}}
+
+### Get Genre with Children (Hierarchy)
+GET {{baseUrl}}/Genres(1)?$expand=children
+Accept: {{contentType}}
+
+### Get Genre with Parent and Children
+GET {{baseUrl}}/Genres(2)?$expand=parent,children
+Accept: {{contentType}}
+
+### Create New Genre
+POST {{baseUrl}}/Genres
+Content-Type: {{contentType}}
+
+{
+  "ID": 100,
+  "name": "Fantasy",
+  "parent_ID": 1
+}
+
+### Update Genre
+PATCH {{baseUrl}}/Genres(100)
+Content-Type: {{contentType}}
+
+{
+  "name": "Epic Fantasy"
+}
+
+### Delete Genre
+DELETE {{baseUrl}}/Genres(100)
+
+################################################################################
+# Orders - CRUD Operations
+################################################################################
+
+### Get All Orders
+GET {{baseUrl}}/Orders
+Accept: {{contentType}}
+
+### Get Orders with Items (Expand composition)
+GET {{baseUrl}}/Orders?$expand=Items
+Accept: {{contentType}}
+
+### Get Single Order with Items and Book Details
+GET {{baseUrl}}/Orders?$expand=Items($expand=book)&$top=1
+Accept: {{contentType}}
+
+### Create New Order (Manual - complex)
+# Note: Better to use submitOrder action instead
+POST {{baseUrl}}/Orders
+Content-Type: {{contentType}}
+
+{
+  "OrderNo": "TEST-001",
+  "total": 25.50,
+  "currency_code": "GBP",
+  "Items": [
+    {
+      "book_ID": 201,
+      "amount": 2,
+      "netAmount": 22.22
+    }
+  ]
+}
+
+################################################################################
+# Custom Actions
+################################################################################
+
+### Action: Submit Order (Book ID: 201, Quantity: 2)
+# @name submitOrder1
+POST {{baseUrl}}/submitOrder
+Content-Type: {{contentType}}
+
+{
+  "book": 201,
+  "quantity": 2
+}
+
+### Action: Submit Order (Book ID: 207, Quantity: 1)
+POST {{baseUrl}}/submitOrder
+Content-Type: {{contentType}}
+
+{
+  "book": 207,
+  "quantity": 1
+}
+
+### Action: Submit Order - Test Insufficient Stock
+# This should fail if book doesn't have enough stock
+POST {{baseUrl}}/submitOrder
+Content-Type: {{contentType}}
+
+{
+  "book": 201,
+  "quantity": 1000
+}
+
+### Action: Submit Order - Test Book Not Found
+POST {{baseUrl}}/submitOrder
+Content-Type: {{contentType}}
+
+{
+  "book": 99999,
+  "quantity": 1
+}
+
+################################################################################
+# Custom Functions
+################################################################################
+
+### Function: Get Books In Stock
+GET {{baseUrl}}/getBooksInStock()
+Accept: {{contentType}}
+
+### Function: Get Total Inventory Value
+GET {{baseUrl}}/getTotalValue()
+Accept: {{contentType}}
+
+################################################################################
+# Validation Tests (Should Return Errors)
+################################################################################
+
+### Validation: Create Book with Negative Stock (Should Fail)
+POST {{baseUrl}}/Books
+Content-Type: {{contentType}}
+
+{
+  "ID": 888,
+  "title": "Invalid Book",
+  "stock": -5,
+  "price": 10.00,
+  "currency_code": "USD"
+}
+
+### Validation: Create Book with Zero Price (Should Fail)
+POST {{baseUrl}}/Books
+Content-Type: {{contentType}}
+
+{
+  "ID": 888,
+  "title": "Invalid Book",
+  "stock": 10,
+  "price": 0,
+  "currency_code": "USD"
+}
+
+### Validation: Create Book with Negative Price (Should Fail)
+POST {{baseUrl}}/Books
+Content-Type: {{contentType}}
+
+{
+  "ID": 888,
+  "title": "Invalid Book",
+  "stock": 10,
+  "price": -5.00,
+  "currency_code": "USD"
+}
+
+################################################################################
+# Advanced Queries
+################################################################################
+
+### Search: Books with "Jane" in title (contains)
+GET {{baseUrl}}/Books?$filter=contains(title,'Jane')
+Accept: {{contentType}}
+
+### Search: Books with "the" in title (case-insensitive)
+GET {{baseUrl}}/Books?$filter=contains(tolower(title),'the')
+Accept: {{contentType}}
+
+### Filter: Books by specific author (ID: 150)
+GET {{baseUrl}}/Books?$filter=author_ID eq 150
+Accept: {{contentType}}
+
+### Filter: Authors born after 1800
+GET {{baseUrl}}/Authors?$filter=dateOfBirth gt 1800-01-01
+Accept: {{contentType}}
+
+### Complex: Available books sorted by price, with author
+GET {{baseUrl}}/Books?$filter=stock gt 0&$orderby=price&$expand=author&$select=title,price,stock,author
+Accept: {{contentType}}
+
+### Aggregate: Count books per currency
+# Note: OData aggregation requires additional setup
+GET {{baseUrl}}/Books?$apply=groupby((currency_code),aggregate($count as total))
+Accept: {{contentType}}
+
+################################################################################
+# Batch Operations (Advanced)
+################################################################################
+
+### Batch: Multiple requests in one
+POST {{baseUrl}}/$batch
+Content-Type: multipart/mixed; boundary=batch_boundary
+
+--batch_boundary
+Content-Type: application/http
+
+GET Books(201) HTTP/1.1
+Accept: application/json
+
+--batch_boundary
+Content-Type: application/http
+
+GET Authors(101) HTTP/1.1
+Accept: application/json
+
+--batch_boundary--
+
+################################################################################
+# Testing Workflow Examples
+################################################################################
+
+### Workflow 1: Create Book, Order It, Check Stock
+# Step 1: Create a test book
+# @name createBook
+POST {{baseUrl}}/Books
+Content-Type: {{contentType}}
+
+{
+  "ID": 777,
+  "title": "Workflow Test Book",
+  "stock": 5,
+  "price": 9.99,
+  "currency_code": "USD"
+}
+
+### Step 2: Verify book was created
+GET {{baseUrl}}/Books(777)
+Accept: {{contentType}}
+
+### Step 3: Submit an order for the book
+POST {{baseUrl}}/submitOrder
+Content-Type: {{contentType}}
+
+{
+  "book": 777,
+  "quantity": 2
+}
+
+### Step 4: Check stock was decremented (should be 3 now)
+GET {{baseUrl}}/Books(777)?$select=title,stock
+Accept: {{contentType}}
+
+### Step 5: Clean up - delete test book
+DELETE {{baseUrl}}/Books(777)
+
+################################################################################
+# Performance & Load Testing
+################################################################################
+
+### Performance: Get large dataset
+GET {{baseUrl}}/Books?$top=100
+Accept: {{contentType}}
+
+### Performance: Complex query with multiple expands
+GET {{baseUrl}}/Orders?$expand=Items($expand=book($expand=author))&$top=10
+Accept: {{contentType}}
+
+################################################################################
+# Notes and Tips
+################################################################################
+
+# Variables:
+# - Change @baseUrl if running on different host/port
+# - Use @name to capture response and chain requests
+# - Use {{variable}} syntax to reference variables
+
+# HTTP Status Codes:
+# - 200 OK: Successful GET/PATCH
+# - 201 Created: Successful POST
+# - 204 No Content: Successful DELETE
+# - 400 Bad Request: Validation error
+# - 404 Not Found: Resource not found
+# - 500 Server Error: Internal error
+
+# Tips:
+# - Click "Send Request" above each ### line
+# - View response in side panel
+# - Use $metadata endpoint to explore model
+# - Check CAP server logs for detailed error messages
+# - Use browser at http://localhost:4004 for interactive testing
+
+################################################################################
